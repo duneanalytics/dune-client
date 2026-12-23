@@ -61,6 +61,19 @@ class TestFileIO(unittest.TestCase):
             expected = self.dune_records + self.dune_records
             assert expected == loaded_records, f"append failed on {writer}"
 
+    def test_append_column_names_needing_quotes(self):
+        records = [{"amount, usd": "1", 'the "best" one': "2", "two\nlines": "3"}]
+        for writer in self.file_writers:
+            self.file_manager._write(records, writer, True)
+            self.file_manager._append(records, writer, True)
+            assert records + records == self.file_manager._load(writer), f"failed on {writer}"
+
+    def test_write_records_with_different_key_order(self):
+        records = [{"col1": "a", "col2": "b"}, {"col2": "d", "col1": "c"}]
+        for writer in self.file_writers:
+            self.file_manager._write(records, writer, True)
+            assert records == self.file_manager._load(writer), f"failed on {writer}"
+
     def test_append_calls_write_on_new_file(self):
         for writer in self.file_writers:
             with self.assertLogs(level="WARNING"):

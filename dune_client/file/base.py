@@ -57,8 +57,7 @@ class CSVFile(FileRWInterface):
     def _assert_matching_keys(self, keys: tuple[str, ...]) -> None:
         with Path(self.filepath).open(encoding=self.encoding) as file:
             # Check matching headers.
-            headers = file.readline()
-            existing_keys = headers.strip().split(",")
+            existing_keys = next(csv.reader(file), [])
 
         key_tuple = tuple(existing_keys)
         assert keys == key_tuple, f"{keys} != {key_tuple}"
@@ -75,12 +74,10 @@ class CSVFile(FileRWInterface):
             )
             return
         headers = data[0].keys()
-        data_tuple = [tuple(rec.values()) for rec in data]
         dict_writer = csv.DictWriter(out_file, headers, lineterminator="\n")
         if not skip_headers:
             dict_writer.writeheader()
-        writer = csv.writer(out_file, lineterminator="\n")
-        writer.writerows(data_tuple)
+        dict_writer.writerows(data)
 
 
 class JSONFile(FileRWInterface):
