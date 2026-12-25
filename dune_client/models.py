@@ -281,8 +281,14 @@ class ExecutionResultCSV:
         # Skip the header record, which can span multiple lines.
         next(csv.reader(line.decode("utf-8") for line in other.data), None)
 
-        # Append the rest of the content from `other` into current one
-        self.data.write(other.data.read())
+        # Append the rest of the page with a record separator if needed.
+        # A valid CSV page need not terminate its last record with a newline.
+        remaining = other.data.read()
+        if remaining and self.data.tell():
+            self.data.seek(-1, SEEK_END)
+            if self.data.read(1) not in (b"\r", b"\n"):
+                self.data.write(b"\n")
+        self.data.write(remaining)
 
         # Move the cursor back to the start of the CSV
         self.data.seek(0)
