@@ -408,6 +408,24 @@ class TestCSVHeaderParsing(aiounittest.AsyncTestCase):
         assert first_response.release.call_count == 1
         assert second_response.release.call_count == 1
 
+    async def test_csv_pagination_preserves_rows_without_final_newline(self):
+        client = self._create_client()
+        first = self._mock_csv_response(
+            csv_data=b"id,name\n1,test",
+            next_uri="http://api.dune.com/next",
+            next_offset=1,
+        )
+        second = self._mock_csv_response(csv_data=b"id,name\n2,test2")
+        client._get = AsyncMock(side_effect=[first, second])
+
+        result = await client.get_execution_results_csv("job-123", batch_size=1)
+
+        assert result.data.getvalue() == b"id,name\n1,test\n2,test2"
+        assert result.data.tell() == 0
+        assert result.next_uri is None
+        assert first.release.call_count == 1
+        assert second.release.call_count == 1
+
 
 if __name__ == "__main__":
     aiounittest.main()
