@@ -291,6 +291,25 @@ eth_traces,4474223
                 assert result.next_uri is None
                 assert result.next_offset is None
 
+    def test_execution_result_csv_pagination_without_final_newline(self):
+        for ending in (b"", b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                first = ExecutionResultCSV(data=BytesIO(b"id,name\n1,first" + ending))
+                second = ExecutionResultCSV(data=BytesIO(b"id,name\n2,second"))
+                result = first + second
+                assert list(csv.reader(TextIOWrapper(result.data, newline=""))) == [
+                    ["id", "name"],
+                    ["1", "first"],
+                    ["2", "second"],
+                ]
+
+    def test_execution_result_csv_pagination_with_header_only_page(self):
+        first = ExecutionResultCSV(data=BytesIO(b"id,name\n1,first"))
+        second = ExecutionResultCSV(data=BytesIO(b"id,name\n"))
+        result = first + second
+        assert result.data.getvalue() == b"id,name\n1,first"
+        assert result.data.tell() == 0
+
     def test_dune_query_from_dict(self):
         example_response = """{
             "query_id": 60066,
