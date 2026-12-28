@@ -260,8 +260,10 @@ class TestTerminalStateHandling(aiounittest.AsyncTestCase):
         partial_status = self._mock_status_response(ExecutionState.PARTIAL)
         client.get_execution_status = AsyncMock(return_value=partial_status)
 
-        job_id = await client._refresh(query)
+        with self.assertLogs(client.logger, "WARNING") as logs:
+            job_id = await client._refresh(query)
         assert job_id == "job-123"
+        assert "Partial result set retrieved." in logs.output[0]
 
     async def test_pending_to_completed_waits(self):
         """Test that PENDING/EXECUTING states wait, then COMPLETED succeeds"""
