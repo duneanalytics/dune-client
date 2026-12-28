@@ -453,7 +453,7 @@ class ExtendedAPI(  # type: ignore[misc]
             self.logger.info(f"waiting for query execution {job_id} to complete: {status}")
             time.sleep(ping_frequency)
             status = self.get_execution_status(job_id)
-        if status.state == ExecutionState.PENDING:
+        if status.state == ExecutionState.PARTIAL:
             self.logger.warning("Partial result set retrieved.")
         if status.state == ExecutionState.FAILED:
             self.logger.error(status)

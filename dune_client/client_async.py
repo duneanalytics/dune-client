@@ -714,6 +714,8 @@ class AsyncDuneClient(BaseDuneClient):
                     if status.error:
                         raise QueryFailedError(status.error.message)
                     raise QueryFailedError("Query execution failed")
+                if status.state == ExecutionState.PARTIAL:
+                    self.logger.warning("Partial result set retrieved.")
                 return job_id
 
             self.logger.info(f"waiting for query execution {job_id} to complete: {status}")
