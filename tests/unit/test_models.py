@@ -16,6 +16,10 @@ from dune_client.models import (
     ExecutionResultCSV,
     ExecutionState,
     ExecutionStatusResponse,
+    PipelineMaterializedViewRefreshStatus,
+    PipelineNodeExecution,
+    PipelineQueryExecutionStatus,
+    PipelineStatusResponse,
     ResultMetadata,
     ResultsResponse,
     TimeData,
@@ -395,6 +399,50 @@ eth_traces,4474223
         assert result.bytes_used == 0
         assert result.private_dashboards == 0
         assert result.private_queries == 0
+
+    def test_pipeline_status_response_parsing(self):
+        """Test pipeline nodes that run a query or refresh a materialized view"""
+        response_data = {
+            "status": "executing",
+            "node_executions": [
+                {
+                    "id": 1,
+                    "query_execution_status": {
+                        "status": "completed",
+                        "query_id": 123,
+                        "execution_id": "01A",
+                    },
+                },
+                {
+                    "id": 2,
+                    "materialized_view_refresh_status": {
+                        "status": "failed",
+                        "name": "dune.team.result_view",
+                        "error": "refresh failed",
+                    },
+                },
+            ],
+        }
+        assert PipelineStatusResponse.from_dict(response_data) == PipelineStatusResponse(
+            status="executing",
+            node_executions=[
+                PipelineNodeExecution(
+                    id=1,
+                    query_execution_status=PipelineQueryExecutionStatus(
+                        status="completed", query_id=123, execution_id="01A"
+                    ),
+                ),
+                PipelineNodeExecution(
+                    id=2,
+                    materialized_view_refresh_status=PipelineMaterializedViewRefreshStatus(
+                        status="failed",
+                        name="dune.team.result_view",
+                        execution_id=None,
+                        error="refresh failed",
+                    ),
+                ),
+            ],
+        )
 
 
 if __name__ == "__main__":

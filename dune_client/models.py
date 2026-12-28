@@ -492,19 +492,47 @@ class PipelineQueryExecutionStatus:
 
 
 @dataclass
+class PipelineMaterializedViewRefreshStatus:
+    """Materialized view refresh status within a pipeline node"""
+
+    status: str
+    name: str
+    execution_id: str | None
+    error: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PipelineMaterializedViewRefreshStatus:
+        """Constructor from dictionary."""
+        return cls(
+            status=data["status"],
+            name=data["name"],
+            execution_id=data.get("execution_id"),
+            error=data.get("error"),
+        )
+
+
+@dataclass
 class PipelineNodeExecution:
-    """Pipeline node execution information"""
+    """
+    Pipeline node execution information.
+    A node is either a query execution or a materialized view refresh,
+    only the status matching its kind is set.
+    """
 
     id: int
-    query_execution_status: PipelineQueryExecutionStatus
+    query_execution_status: PipelineQueryExecutionStatus | None = None
+    materialized_view_refresh_status: PipelineMaterializedViewRefreshStatus | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PipelineNodeExecution:
         """Constructor from dictionary."""
+        query = data.get("query_execution_status")
+        view = data.get("materialized_view_refresh_status")
         return cls(
             id=int(data["id"]),
-            query_execution_status=PipelineQueryExecutionStatus.from_dict(
-                data["query_execution_status"]
+            query_execution_status=PipelineQueryExecutionStatus.from_dict(query) if query else None,
+            materialized_view_refresh_status=(
+                PipelineMaterializedViewRefreshStatus.from_dict(view) if view else None
             ),
         )
 
